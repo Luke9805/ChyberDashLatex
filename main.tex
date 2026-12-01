@@ -219,6 +219,100 @@ I requisiti funzionali sono articolati in Requisiti Utente (\textbf{RU}), che es
 
 \newpage
 
+\section{Analisi dei Costi}
+
+Per stimare l'effort, la durata e i costi di realizzazione della piattaforma CyberDash, abbiamo adottato un approccio top-down basato sulla metodologia \textbf{Function Point (IFPUG)} per il calcolo della dimensione funzionale e sul modello algoritmico \textbf{COCOMO II (Early Design)} per la stima dell'impegno lavorativo.
+
+\subsection{Stima della Dimensione Funzionale (Function Point)}
+
+A partire dai requisiti funzionali, abbiamo individuato le componenti informative al confine del sistema, classificandole nelle cinque categorie standard con i relativi pesi di complessit\`a:
+
+\begin{table}[h!]
+\centering
+\caption{Conteggio dei Function Points (FP) di CyberDash.}
+\label{tab:fp_count}
+\begin{tabular}{|l|p{5.5cm}|c|c|c|}
+\hline
+\textbf{Tipo} & \textbf{Funzioni Individuate (Complessit\`a)} & \textbf{Q.t\`a} & \textbf{Peso} & \textbf{Totale} \\
+\hline
+\textbf{EI} (Input Esterni) & Login amministratore, configurazione soglie/intervalli, avvio scansione manuale (Semplici) & 3 & 3 & 9 \\
+\hline
+\textbf{EO} (Output Esterni) & Parsing report Nmap/Nikto, incident report generato da Ollama, invio notifiche alert (Medi) & 3 & 5 & 15 \\
+\hline
+\textbf{EQ} (Interrogazioni) & Visualizzazione stato host/porte, consultazione storico snapshot, elenco incident (Semplici) & 3 & 3 & 9 \\
+\hline
+\textbf{ILF} (File Interni) & Archivio snapshot topologici, database incident e report, tabella utenti/configurazioni (Semplici) & 3 & 7 & 21 \\
+\hline
+\textbf{EIF} (File Esterni) & Interrogazione database/API pubbliche delle vulnerabilit\`a CVE (Medio) & 1 & 7 & 7 \\
+\hline
+\multicolumn{4}{|r|}{\textbf{Totale Function Points (FP)}} & \textbf{61} \\
+\hline
+\end{tabular}
+\end{table}
+
+In conformit\`a con lo standard ISO/IEC 20926 (IFPUG 4.3+), utilizziamo direttamente il conteggio funzionale pari a $61 \text{ FP}$. Come previsto dall'architettura del sistema, lo sviluppo del backend, del modulo di parsing XML e dell'integrazione con le API di Ollama viene realizzato in \textbf{Python}. Utilizzando un fattore di conversione (\textit{backfiring}) medio per linguaggi di alto livello pari a $45 \text{ SLOC/FP}$, ricaviamo la dimensione stimata del codice sorgente custom da scrivere:
+$$\text{Size} = 61 \times 45 = 2.745 \text{ SLOC} \approx 2,75 \text{ KSLOC}$$
+\textit{Nota:} Gli strumenti Nmap, Nikto e il motore di inferenza Ollama vengono integrati come componenti ``black-box'' tramite container Docker preconfigurati e non rientrano nel conteggio delle righe di codice da sviluppare.
+
+\subsection{Stima di Effort e Durata con COCOMO II}
+
+Applichiamo l'equazione fondamentale del modello COCOMO II in fase \textit{Early Design}:
+$$PM = 2,94 \times \text{Size}^{E} \times M$$
+
+\begin{itemize}
+    \item \textbf{Esponente di scala ($E$):} I cinque fattori di scala sono stati calibrati sulle caratteristiche reali del team: \textit{PREC = Low} ($4,96$, primo progetto su questo dominio applicativo), \textit{FLEX = High} ($2,03$, elevata flessibilit\`a sui dettagli implementativi), \textit{RESL = Nominale} ($4,24$, architettura definita ma con incognite di integrazione), \textit{TEAM = High} ($2,19$, gruppo ristretto e coeso di 3 membri) e \textit{PMAT = Low} ($6,24$, assenza di processi aziendali formali). La somma dei fattori \`e $\Sigma SF = 19,66$, da cui:
+    $$E = 0,91 + (0,01 \times 19,66) \approx 1,11$$
+    
+    \item \textbf{Moltiplicatore di effort ($M$):} Poich\'e il team possiede un background accademico limitato a Java e affronta per la prima volta lo sviluppo in Python, l'orchestrazione Docker e l'integrazione di LLM locali, impostiamo \textit{PREX = Low} ($1,12$) e \textit{PERS = Low} ($1,26$). Inoltre, i vincoli di memoria e prestazioni legati all'esecuzione di un LLM locale su hardware consumer-grade da $16 \text{ GB}$ di RAM e l'isolamento delle reti Docker portano la difficolt\`a della piattaforma a \textit{PDIF = High} ($1,29$). Di contro, la disponibilit\`a di librerie Python mature e di Docker Compose semplifica il setup e lo sviluppo, portando \textit{FCIL = High} ($0,87$). Gli altri tre driver (\textit{RCPX, RUSE, SCED}) restano al valore \textit{Nominale} ($1,00$). Il moltiplicatore complessivo risulta:
+    $$M = 1,12 \times 1,26 \times 1,29 \times 0,87 \approx 1,58$$
+\end{itemize}
+
+Sostituendo i valori nell'equazione principale otteniamo l'effort totale necessario:
+$$PM = 2,94 \times (2,75)^{1,11} \times 1,58 \approx 14,26 \text{ mesi-persona}$$
+
+Calcoliamo infine la durata teorica di calendario ($TDEV$) in un contesto di sviluppo industriale standard:
+$$TDEV = 3,67 \times (14,26)^{0,318} \approx 8,6 \text{ mesi}$$
+
+\textbf{Adattamento al contesto accademico:} La stima di $14,26 \text{ PM}$ si riferisce alla realizzazione di un prodotto commerciale completo di test estensivi, manualistica e supporto multi-ambiente. Per la consegna accademica prevista per il \textbf{31 dicembre 2026} (circa $1,2$ mesi di calendario), il team adotter\`a un approccio iterativo riducendo l'ambito (\textit{scope}) alle funzionalit\`a core (\textit{Minimum Viable Product}), per un impegno complessivo stimato intorno alle $300$ ore di lavoro.
+
+\subsection{Riepilogo dei Costi di Progetto}
+
+Per determinare il costo complessivo di realizzazione di CyberDash, applichiamo la formula generale che lega l'effort stimato ($PM = 14,26 \text{ mesi-persona}$) alle voci di spesa del progetto:
+$$\text{Costo Totale} = (\text{PM} \times \text{Costo Mensile per Persona}) + \text{Costi Fissi}$$
+
+Analizzando le singole componenti in uno scenario industriale standard (ipotizzando un costo pieno aziendale di $4.500 \text{ \euro/PM}$ per profili junior/mid) rispetto al contesto universitario:
+
+\begin{itemize}
+    \item \textbf{Costo del Personale (Effort):}
+    $$\text{Costo Personale} = 14,26 \text{ PM} \times 4.500 \text{ \euro/PM} = 64.170,00 \text{ \euro}$$
+    \textit{(Nel contesto universitario questo costo \`e pari a $0,00 \text{ \euro}$, corrispondente a circa $300$ ore complessive di lavoro distribuite tra i tre membri del team).}
+    
+    \item \textbf{Hardware e Infrastruttura:} $0,00 \text{ \euro}$. In accordo con i requisiti non funzionali, il sistema \`e eseguito interamente in locale (\textit{on-premise}) su macchine consumer-grade ($\ge 16 \text{ GB}$ di RAM) gi\`a in possesso del team, senza ricorrere a istanze cloud a pagamento.
+    
+    \item \textbf{Licenze Software:} $0,00 \text{ \euro}$. L'intera architettura si basa esclusivamente su tecnologie Open Source e gratuite (Python, Docker, Nmap, Nikto, Ollama).
+    
+    \item \textbf{Viaggi e Formazione:} $0,00 \text{ \euro}$. Tutte le attivit\`a di sviluppo e coordinamento sono svolte da remoto utilizzando documentazione tecnica gratuita.
+\end{itemize}
+
+Sommando tutte le voci si ottiene:
+$$\text{Costo Totale (Scenario Aziendale)} = 64.170,00 \text{ \euro} + 0,00 \text{ \euro} = \mathbf{64.170,00 \text{ \euro}}$$
+$$\text{Costo Totale (Scenario Accademico)} = \mathbf{0,00 \text{ \euro}}$$
+
+\subsection{Pianificazione Temporale (Diagramma di Gantt)}
+
+Per organizzare le attivit\`a di sviluppo fino alla consegna finale prevista per il \textbf{31 dicembre 2026}, il lavoro del team \`e stato suddiviso in 3 macro attivit\`a: 
+\begin{itemize}
+    \item \textbf{Ricerca e Preparazione:} fase iniziale dedicata alla creazione dello stato dell'arte per rendere il sistema competitivo e comprendere le reali esigenze dell'utente finale.
+    \item \textbf{Sviluppo:} fase centrale del progetto, in cui il team si occupa di configurare i container Docker, implementare il backend in Python e realizzare l'interfaccia web.
+    \item \textbf{Test:} fase finale dedicata alla verifica del corretto funzionamento dei casi d'uso principali e alla gestione di eventuali casi limite.
+\end{itemize}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\textwidth]{anteprima_gantt.png}
+\caption{Diagramma di Gantt delle attivit\`a di progetto di CyberDash (26 novembre -- 31 dicembre 2026).}
+\label{fig:gantt}
+\end{figure}
 
 
 
